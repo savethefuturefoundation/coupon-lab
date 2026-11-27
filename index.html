@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.45 system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Coupon Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: three working columns (fixtures | match lab | coupon), stacking to one column on phones */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --sunk:#e8ece7; --line:#d5dbd3;
+  --fg:#17201b; --muted:#5d6a62;
+  --orange:#d96a00; --green:#00865a; --accent:#d96a00; --accent-ink:#ffffff;
+  --good:#00865a; --warn:#b7791f; --bad:#c2410c;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1512; --surface:#161e1a; --sunk:#1d2722; --line:#2b3831;
+  --fg:#e7ede9; --muted:#97a69d;
+  --orange:#ff8f1f; --green:#2fc28a; --accent:#ff8f1f; --accent-ink:#1a1206;
+  --good:#2fc28a; --warn:#e0a64a; --bad:#ff7a45; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --surface:#161e1a; --sunk:#1d2722; --line:#2b3831;
+  --fg:#e7ede9; --muted:#97a69d;
+  --orange:#ff8f1f; --green:#2fc28a; --accent:#ff8f1f; --accent-ink:#1a1206;
+  --good:#2fc28a; --warn:#e0a64a; --bad:#ff7a45; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-bottom:14px;border-bottom:3px solid var(--fg);margin-bottom:16px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:40px;line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
+.flagbar{display:inline-flex;height:10px;width:42px;border-radius:2px;overflow:hidden;align-self:center}
+.flagbar i{flex:1}.flagbar i:nth-child(1){background:var(--orange)}.flagbar i:nth-child(2){background:var(--surface);border-block:1px solid var(--line)}.flagbar i:nth-child(3){background:var(--green)}
+.brand p{margin:0;color:var(--muted);max-width:60ch}
+.bank{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bank label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.inp{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;min-width:0}
+.inp:focus{border-color:var(--accent);outline:none}
+.grid{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:1180px){.grid{grid-template-columns:260px minmax(0,1fr)}.slipcol{grid-column:1/-1}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ph h2{font-family:var(--f-display);font-size:20px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.fxlist{max-height:70vh;overflow:auto}
+@media (max-width:760px){.fxlist{max-height:46vh}}
+.day{position:sticky;top:0;background:var(--sunk);padding:4px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line)}
+.fx{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;cursor:pointer}
+.fx:hover{background:var(--sunk)}
+.fx[aria-current="true"]{background:color-mix(in oklab,var(--accent) 14%,var(--surface));box-shadow:inset 3px 0 0 var(--accent)}
+.fx .t{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.fx .teams{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx .teams b{font-weight:500}
+.fx .pick{font-family:var(--f-mono);font-size:11px;padding:2px 6px;border-radius:4px;background:var(--sunk);white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--fg)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* Match lab */
+.match{padding:14px 16px;display:grid;gap:16px}
+.scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.side{min-width:0}
+.side.away{text-align:right}
+.side .nm{font-family:var(--f-display);font-weight:700;font-size:30px;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.side .xg{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.vs{font-family:var(--f-display);font-size:16px;color:var(--muted);text-align:center}
+.vs .likely{display:block;font-size:38px;color:var(--fg);font-weight:700;line-height:1}
+.bar3{display:flex;height:34px;border-radius:6px;overflow:hidden;font-family:var(--f-mono);font-size:12px;font-weight:500}
+.bar3 div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
+.bar3 .h{background:var(--orange);color:var(--accent-ink)}
+.bar3 .d{background:var(--sunk);color:var(--fg)}
+.bar3 .a{background:var(--green);color:var(--accent-ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:980px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.box h3{margin:0 0 8px;font-family:var(--f-display);font-size:17px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.oddsrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.oddsrow label{display:grid;gap:2px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.oddsrow .inp{width:100%}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.range{display:grid;grid-template-columns:110px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:12px;margin-top:6px}
+.range output{font-family:var(--f-mono);text-align:right}
+input[type=range]{accent-color:var(--accent);width:100%}
+.heat{display:grid;grid-template-columns:22px repeat(6,minmax(0,1fr));gap:2px;font-family:var(--f-mono);font-size:11px}
+.heat div{padding:5px 0;text-align:center;border-radius:3px}
+.heat .lab{color:var(--muted);background:none}
+.scroll{overflow-x:auto}
+table.mk{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.mk th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;text-align:right;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.mk th:first-child,table.mk td:first-child{text-align:left}
+table.mk td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+table.mk td:first-child{font-family:var(--f-body)}
+table.mk tr.grp td{background:var(--sunk);font-family:var(--f-display);font-size:14px;text-transform:uppercase;letter-spacing:.04em;font-weight:600;padding:4px 6px}
+table.mk .code{color:var(--muted);font-family:var(--f-mono);font-size:11px;margin-left:6px}
+table.mk input{width:64px;text-align:right}
+.pbar{display:inline-block;width:44px;height:6px;background:var(--sunk);border-radius:3px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--fg)}
+.chip{display:inline-block;font-family:var(--f-mono);font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
+.chip.good{color:var(--good)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}.chip.mut{color:var(--muted)}
+.empty{padding:28px 16px;color:var(--muted);text-align:center}
+/* Coupon */
+.slipcol{position:sticky;top:12px}
+@media (max-width:1180px){.slipcol{position:static}}
+.coupon{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.coupon .head{background:var(--fg);color:var(--bg);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.coupon .head h2{margin:0;font-family:var(--f-display);text-transform:uppercase;font-size:22px;letter-spacing:.04em}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:10px 12px 0}
+.seg button{flex:1;border:0;background:var(--surface);padding:6px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.legs{list-style:none;margin:10px 0 0;padding:0;border-top:1px dashed var(--line)}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 12px;border-bottom:1px dashed var(--line)}
+.leg .m{font-size:12px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg .s{font-weight:600;min-width:0}
+.leg .o{font-family:var(--f-mono);font-weight:500;text-align:right}
+.leg .o input{width:64px;text-align:right}
+.leg .meta{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.leg .x{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 2px;font-size:16px;line-height:1}
+.totals{padding:10px 12px;display:grid;gap:6px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.kv b{font-family:var(--f-mono);font-weight:500}
+.kv.big b{font-size:18px}
+.stakebox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.note{font-size:12px;color:var(--muted);padding:0 12px 10px;margin:0}
+.warnline{font-size:12px;color:var(--warn);padding:0 12px;margin:0 0 8px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+textarea.out{width:100%;min-height:150px;font-family:var(--f-mono);font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);resize:vertical}
+.builder{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.builder .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.builder select,.builder .inp{padding:5px 6px}
+.hist{border-top:1px solid var(--line);padding:10px 12px}
+.hist h3{margin:0 0 6px;font-family:var(--f-display);font-size:16px;text-transform:uppercase}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hrow .btns{display:flex;gap:4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;z-index:20}
+.custom{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.custom .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.guide{margin-top:16px}
+.tngrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+@media (max-width:700px){.tngrid{grid-template-columns:minmax(0,1fr)}}
+.tn{min-width:0}
+.tnh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:6px}
+.abs,.heads{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px;font-size:13px}
+.heads a{color:var(--fg)}
+.box a,.fine a{color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}
+.tog{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500}
+.tog input{accent-color:var(--accent)}
+.gl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}
+@media (max-width:1100px){.gl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.gl{grid-template-columns:minmax(0,1fr)}}
+.g{background:var(--surface);padding:12px 14px;min-width:0}
+.g h3{margin:0 0 4px;font-family:var(--f-display);font-size:18px;text-transform:uppercase;letter-spacing:.03em;font-weight:600;color:var(--accent)}
+.g p{margin:0 0 6px;max-width:65ch}
+.g .ex{font-size:13px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px;margin:0}
+.brand a{color:var(--accent);font-weight:500}
+footer.fine{margin-top:18px;color:var(--muted);font-size:12px;display:grid;gap:4px;max-width:90ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="flagbar" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1>Coupon Lab</h1>
+      <p>Football forecasts and draft coupons for 1xBet Côte d'Ivoire. Pick a match, type in the odds 1xBet shows, then build a slip in XOF. <a href="#guide">What do W1, 1X, 2.5 mean?</a></p>
+      <p class="eyebrow" id="dataSrc"></p>
+    </div>
+    <div class="bank">
+      <label for="bankroll">Bankroll (XOF)</label>
+      <input id="bankroll" class="inp" type="number" min="0" step="500" style="width:120px">
+      <label for="kellyFrac">Stake style</label>
+      <select id="kellyFrac" class="inp">
+        <option value="0.1">Careful (1/10 Kelly)</option>
+        <option value="0.25">Standard (1/4 Kelly)</option>
+        <option value="0.5">Bold (1/2 Kelly)</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Fixtures">
+      <div class="ph"><h2>Fixtures</h2><span class="eyebrow" id="fxCount"></span></div>
+      <div class="tabs" id="leagueTabs" role="group" aria-label="League"></div>
+      <div class="fxlist" id="fxList"></div>
+      <div class="custom">
+        <span class="eyebrow">Other match (Ligue 1 CI, CAF, cups…)</span>
+        <div class="row">
+          <input id="cHome" class="inp" placeholder="Home team" aria-label="Home team">
+          <input id="cAway" class="inp" placeholder="Away team" aria-label="Away team">
+        </div>
+        <button class="btn small" id="addCustom">Add match (odds-only model)</button>
+      </div>
+    </aside>
+
+    <main class="panel" id="lab" aria-label="Match forecast"></main>
+
+    <aside class="slipcol" aria-label="Coupon">
+      <div class="coupon" id="coupon"></div>
+    </aside>
+  </div>
+
+
+  <section class="panel guide" id="guide" aria-label="Bet types explained">
+    <div class="ph"><h2>Bet types explained</h2><span class="eyebrow">Example: Leeds (home) v Coventry (away)</span></div>
+    <div class="gl">
+      <div class="g"><h3>1X2 · W1 / X / W2</h3><p>Who wins after 90 minutes plus stoppage time (extra time and penalties don't count). <b>W1</b> = home team wins. <b>X</b> = draw. <b>W2</b> = away team wins.</p><p class="ex">W1 wins only if Leeds win. 1–1 or a Coventry win loses.</p></div>
+      <div class="g"><h3>Double chance · 1X / 12 / X2</h3><p>You cover two of the three results, so it wins more often but pays less. <b>1X</b> = home wins or draw. <b>X2</b> = away wins or draw. <b>12</b> = either team wins (no draw).</p><p class="ex">1X wins on 2–0 or 1–1. It loses only if Coventry win.</p></div>
+      <div class="g"><h3>Draw no bet · DNB</h3><p>You pick a team to win. If the match is a draw, your stake comes back. If your team loses, you lose.</p><p class="ex">DNB Leeds: 2–1 wins, 1–1 refunded, 0–1 loses.</p></div>
+      <div class="g"><h3>Total goals · TO / TU (2.5 etc.)</h3><p>Goals by <i>both</i> teams added together. <b>TO</b> = total over, <b>TU</b> = total under. The ".5" means a draw on the line is impossible.</p><p class="ex">Over 2.5 needs 3+ goals (2–1, 3–0). Under 2.5 wins with 0, 1 or 2 goals (1–1, 2–0). Over 1.5 needs 2+ goals. Under 3.5 wins with 3 or fewer.</p></div>
+      <div class="g"><h3>Both teams to score · BTTS</h3><p><b>Yes</b> = each team scores at least once. <b>No</b> = at least one team scores nothing.</p><p class="ex">2–1 is Yes. 3–0 and 0–0 are No.</p></div>
+      <div class="g"><h3>Team totals · IT1 / IT2</h3><p>Goals by one team only. <b>IT1</b> = home team, <b>IT2</b> = away team (1xBet calls it "individual total").</p><p class="ex">IT1 over 1.5 wins if Leeds score 2 or more, whatever Coventry do.</p></div>
+      <div class="g"><h3>Combos</h3><p>Two conditions in one bet. Both must happen.</p><p class="ex">W1 + TO(1.5): Leeds win and at least 2 goals. 2–0 wins, 1–0 loses.</p></div>
+      <div class="g"><h3>Correct score · CS</h3><p>The exact final score. Hard to hit, so it pays high odds.</p><p class="ex">CS 2:1 wins only if it ends exactly 2–1 to Leeds.</p></div>
+      <div class="g"><h3>Odds and payout</h3><p>1xBet shows decimal odds. Payout = stake × odds, and it includes your stake back.</p><p class="ex">1,000 XOF at 2.50 returns 2,500 XOF (1,500 profit). Odds of 2.00 mean the bookmaker rates it about 50%; 1.25 about 80%.</p></div>
+      <div class="g"><h3>Singles vs accumulator</h3><p><b>Single</b>: one pick, one stake. <b>Accumulator</b> (1xBet: "Express"): several picks on one slip, odds multiplied, and every pick must win.</p><p class="ex">1.50 × 1.60 × 1.40 = 3.36 total odds. If one leg loses, the whole slip loses.</p></div>
+      <div class="g"><h3>Chance, fair odds, edge</h3><p><b>Chance</b> is the forecast's probability. <b>Fair odds</b> = 1 ÷ chance. <b>Edge</b> shows whether 1xBet pays more than fair.</p><p class="ex">Chance 60% → fair odds 1.67. If 1xBet offers 1.80, edge is +8% (green). If it offers 1.55, edge is −7% (red).</p></div>
+      <div class="g"><h3>Margin and est.</h3><p><b>Margin</b> is the bookmaker's built-in cut, usually 4–8% on 1X2. <b>est.</b> means the page guessed a typical price because you haven't typed the real 1xBet odds yet.</p><p class="ex">Always replace est. odds with what 1xBet actually shows.</p></div>
+    </div>
+  </section>
+  <footer class="fine">
+    <span><b>How the forecast works.</b> Each team's attack and defence come from its 2026/27 league results so far, pulled toward the league average so a few games don't dominate. These feed a Poisson goals model with a Dixon-Coles low-score correction. When you enter 1xBet's 1X2 and Total 2.5 odds, the page strips 1xBet's margin, fits the expected goals implied by those prices, and blends the two. The market slider sets how much weight 1xBet's prices get.</span>
+    <span><b>Data.</b> Each time the page opens with internet, it loads the latest fixtures and results from openfootball, a free community project. If it can't, it uses the built-in copy (results to 20 Sep 2026). The status line under the title shows which one you're seeing and how recent the results are. Fixture dates and times come from the season schedule and can move, so check the kick-off on 1xBet. Every odds figure marked "est." is a placeholder: replace it with the real 1xBet price before you trust the edge or the payout.</span>
+    <span><b>Team news.</b> On the GitHub Pages site, an automatic job runs every four hours. It reads Premier League injuries, suspensions and doubts (with each player's chance of playing) from the official Fantasy Premier League feed. It also collects the latest injury and suspension headlines for every team from Google News. Absences reduce a team's expected goals in proportion to the player's share of the team's attacking output and minutes.</span>
+    <span><b>Limits.</b> Bookmaker margins make the long-run expectation negative unless you find prices above fair value. Each extra leg in an accumulator multiplies that margin. Stake only what you can afford to lose. 1xBet CI is licensed by LONACI and is for players aged 18 and over.</span>
+  </footer>
+</div>
+
+<script>
+let DATA = {"en.1":{"name":"English Premier League 2026/27","results":[["Arsenal FC","Coventry City FC",3,0],["Hull City AFC","Manchester United FC",2,0],["Ipswich Town FC","Sunderland AFC",2,1],["Nottingham Forest FC","Leeds United FC",0,1],["Everton FC","Crystal Palace FC",2,0],["Brentford FC","Tottenham Hotspur FC",3,0],["Manchester City FC","AFC Bournemouth",2,1],["Brighton & Hove Albion FC","Aston Villa FC",4,0],["Newcastle United FC","Liverpool FC",2,2],["Fulham FC","Chelsea FC",2,3],["Crystal Palace FC","Manchester City FC",1,4],["Liverpool FC","Nottingham Forest FC",2,2],["AFC Bournemouth","Everton FC",1,1],["Coventry City FC","Hull City AFC",0,1],["Tottenham Hotspur FC","Newcastle United FC",0,2],["Sunderland AFC","Fulham FC",1,0],["Chelsea FC","Brighton & Hove Albion FC",4,3],["Leeds United FC","Brentford FC",1,1],["Manchester United FC","Ipswich Town FC",5,2],["Aston Villa FC","Arsenal FC",0,1],["Ipswich Town FC","Liverpool FC",0,2],["Newcastle United FC","AFC Bournemouth",2,2],["Manchester City FC","Coventry City FC",1,0],["Brighton & Hove Albion FC","Leeds United FC",1,1],["Brentford FC","Sunderland AFC",1,1],["Fulham FC","Crystal Palace FC",2,3],["Everton FC","Manchester United FC",2,2],["Arsenal FC","Chelsea FC",2,1],["Crystal Palace FC","Ipswich Town FC",2,3],["Aston Villa FC","Nottingham Forest FC",1,2],["AFC Bournemouth","Brentford FC",2,2],["Chelsea FC","Hull City AFC",2,2],["Sunderland AFC","Arsenal FC",0,2],["Coventry City FC","Brighton & Hove Albion FC",0,5],["Manchester United FC","Manchester City FC",0,1],["Leeds United FC","Newcastle United FC",4,1],["Brentford FC","Chelsea FC",3,0],["Tottenham Hotspur FC","Aston Villa FC",2,3],["Everton FC","Ipswich Town FC",1,0],["Brighton & Hove Albion FC","Arsenal FC",3,0],["Newcastle United FC","Hull City AFC",2,1],["Nottingham Forest FC","Coventry City FC",0,1],["AFC Bournemouth","Liverpool FC",0,1],["Manchester City FC","Sunderland AFC",5,3],["Fulham FC","Manchester United FC",1,1]],"fixtures":[["2026-11-28","15:00","Leeds United FC","Coventry City FC","Matchday 12"],["2026-11-28","15:00","Ipswich Town FC","Aston Villa FC","Matchday 12"],["2026-11-28","15:00","Arsenal FC","Manchester City FC","Matchday 12"],["2026-11-28","15:00","Manchester United FC","Brentford FC","Matchday 12"],["2026-11-28","15:00","Everton FC","Liverpool FC","Matchday 12"],["2026-11-28","15:00","Fulham FC","AFC Bournemouth","Matchday 12"],["2026-11-28","15:00","Nottingham Forest FC","Chelsea FC","Matchday 12"],["2026-11-28","15:00","Brighton & Hove Albion FC","Newcastle United FC","Matchday 12"],["2026-11-28","15:00","Sunderland AFC","Tottenham Hotspur FC","Matchday 12"],["2026-11-28","15:00","Crystal Palace FC","Hull City AFC","Matchday 12"],["2026-12-02","20:00","Tottenham Hotspur FC","Fulham FC","Matchday 13"],["2026-12-02","20:00","Liverpool FC","Sunderland AFC","Matchday 13"],["2026-12-02","20:00","Hull City AFC","Nottingham Forest FC","Matchday 13"],["2026-12-02","20:00","Chelsea FC","Crystal Palace FC","Matchday 13"],["2026-12-02","20:00","Aston Villa FC","Everton FC","Matchday 13"],["2026-12-02","20:00","Brentford FC","Arsenal FC","Matchday 13"],["2026-12-02","20:00","Coventry City FC","Ipswich Town FC","Matchday 13"],["2026-12-02","20:00","Manchester City FC","Leeds United FC","Matchday 13"],["2026-12-02","20:00","Newcastle United FC","Manchester United FC","Matchday 13"],["2026-12-02","20:00","AFC Bournemouth","Brighton & Hove Albion FC","Matchday 13"],["2026-12-05","15:00","Tottenham Hotspur FC","Arsenal FC","Matchday 14"],["2026-12-05","15:00","Manchester United FC","Coventry City FC","Matchday 14"],["2026-12-05","15:00","Leeds United FC","Ipswich Town FC","Matchday 14"],["2026-12-05","15:00","Newcastle United FC","Sunderland AFC","Matchday 14"],["2026-12-05","15:00","Chelsea FC","Liverpool FC","Matchday 14"],["2026-12-05","15:00","Brentford FC","Manchester City FC","Matchday 14"],["2026-12-05","15:00","AFC Bournemouth","Hull City AFC","Matchday 14"],["2026-12-05","15:00","Aston Villa FC","Crystal Palace FC","Matchday 14"],["2026-12-05","15:00","Nottingham Forest FC","Brighton & Hove Albion FC","Matchday 14"],["2026-12-05","15:00","Everton FC","Fulham FC","Matchday 14"]]},"es.1":{"name":"Spain Primera Divisi\u00f3n 2026/27","results":[["Deportivo Alav\u00e9s","Getafe CF",3,0],["Sevilla FC","Rayo Vallecano de Madrid",2,1],["Real Racing Club de Santander","Villarreal CF",2,2],["RCD Espanyol de Barcelona","Levante UD",3,0],["RC Deportivo La Coru\u00f1a","Elche CF",1,1],["Club Atl\u00e9tico de Madrid","M\u00e1laga CF",2,0],["Rayo Vallecano de Madrid","Deportivo Alav\u00e9s",1,1],["Real Betis Balompi\u00e9","Real Sociedad de F\u00fatbol",1,0],["Athletic Club","Sevilla FC",1,3],["RCD Espanyol de Barcelona","Real Madrid CF",1,2],["Club Atl\u00e9tico de Madrid","Villarreal CF",2,2],["Getafe CF","Real Racing Club de Santander",1,0],["Elche CF","FC Barcelona",0,5],["M\u00e1laga CF","RC Deportivo La Coru\u00f1a",1,1],["Valencia CF","Real Betis Balompi\u00e9",0,1],["Real Madrid CF","Real Sociedad de F\u00fatbol",4,1],["RC Celta de Vigo","CA Osasuna",1,2],["FC Barcelona","Athletic Club",2,0],["Real Racing Club de Santander","Elche CF",3,2],["Deportivo Alav\u00e9s","Villarreal CF",1,0],["Levante UD","Real Betis Balompi\u00e9",5,2],["Real Sociedad de F\u00fatbol","RCD Espanyol de Barcelona",2,1],["Sevilla FC","Club Atl\u00e9tico de Madrid",1,3],["Real Madrid CF","M\u00e1laga CF",4,0],["RC Deportivo La Coru\u00f1a","Valencia CF",3,1],["RC Celta de Vigo","Athletic Club",0,2],["CA Osasuna","Getafe CF",1,0],["FC Barcelona","Rayo Vallecano de Madrid",5,2],["Real Betis Balompi\u00e9","Real Madrid CF",1,0],["Athletic Club","Club Atl\u00e9tico de Madrid",3,0],["Rayo Vallecano de Madrid","Real Racing Club de Santander",3,2],["Villarreal CF","RC Deportivo La Coru\u00f1a",2,3],["Valencia CF","FC Barcelona",0,5],["Deportivo Alav\u00e9s","CA Osasuna",5,2],["RCD Espanyol de Barcelona","Sevilla FC",1,1],["Getafe CF","RC Celta de Vigo",1,1],["Elche CF","Real Sociedad de F\u00fatbol",2,3],["Sevilla FC","Valencia CF",1,0],["Real Racing Club de Santander","Deportivo Alav\u00e9s",2,1],["CA Osasuna","RCD Espanyol de Barcelona",0,2],["Athletic Club","Elche CF",1,1],["Real Madrid CF","Rayo Vallecano de Madrid",4,1],["RC Celta de Vigo","M\u00e1laga CF",1,1],["Levante UD","FC Barcelona",2,4],["Getafe CF","RC Deportivo La Coru\u00f1a",1,1],["Real Sociedad de F\u00fatbol","Club Atl\u00e9tico de Madrid",0,3],["Villarreal CF","Real Betis Balompi\u00e9",1,2],["Rayo Vallecano de Madrid","RCD Espanyol de Barcelona",2,1],["Deportivo Alav\u00e9s","Valencia CF",0,1],["Elche CF","Real Madrid CF",2,3],["RC Deportivo La Coru\u00f1a","Sevilla FC",0,1],["Club Atl\u00e9tico de Madrid","CA Osasuna",4,0],["FC Barcelona","Real Racing Club de Santander",7,2],["Real Betis Balompi\u00e9","Getafe CF",1,0],["M\u00e1laga CF","Villarreal CF",1,3],["RCD Espanyol de Barcelona","Elche CF",1,3],["CA Osasuna","Rayo Vallecano de Madrid",1,1],["RC Celta de Vigo","Real Racing Club de Santander",5,0],["Sevilla FC","FC Barcelona",1,3],["Getafe CF","M\u00e1laga CF",1,0],["Club Atl\u00e9tico de Madrid","Real Madrid CF",2,1],["RC Deportivo La Coru\u00f1a","Real Betis Balompi\u00e9",1,1],["Villarreal CF","Levante UD",3,1],["Valencia CF","Real Sociedad de F\u00fatbol",2,3]],"fixtures":[["2026-11-29","","RC Celta de Vigo","Villarreal CF","Matchday 14"],["2026-11-29","","Elche CF","Club Atl\u00e9tico de Madrid","Matchday 14"],["2026-11-29","","Real Betis Balompi\u00e9","Rayo Vallecano de Madrid","Matchday 14"],["2026-11-29","","Valencia CF","CA Osasuna","Matchday 14"],["2026-11-29","","Real Madrid CF","Deportivo Alav\u00e9s","Matchday 14"],["2026-11-29","","RCD Espanyol de Barcelona","Getafe CF","Matchday 14"],["2026-11-29","","Real Sociedad de F\u00fatbol","Sevilla FC","Matchday 14"],["2026-11-29","","Levante UD","Real Racing Club de Santander","Matchday 14"],["2026-11-29","","RC Deportivo La Coru\u00f1a","FC Barcelona","Matchday 14"],["2026-11-29","","M\u00e1laga CF","Athletic Club","Matchday 14"],["2026-12-06","","CA Osasuna","Elche CF","Matchday 15"],["2026-12-06","","Sevilla FC","M\u00e1laga CF","Matchday 15"],["2026-12-06","","Deportivo Alav\u00e9s","RCD Espanyol de Barcelona","Matchday 15"],["2026-12-06","","Club Atl\u00e9tico de Madrid","Real Betis Balompi\u00e9","Matchday 15"],["2026-12-06","","Real Racing Club de Santander","RC Deportivo La Coru\u00f1a","Matchday 15"],["2026-12-06","","FC Barcelona","RC Celta de Vigo","Matchday 15"],["2026-12-06","","Getafe CF","Valencia CF","Matchday 15"],["2026-12-06","","Athletic Club","Real Madrid CF","Matchday 15"],["2026-12-06","","Villarreal CF","Real Sociedad de F\u00fatbol","Matchday 15"],["2026-12-06","","Rayo Vallecano de Madrid","Levante UD","Matchday 15"]]},"de.1":{"name":"Deutsche Bundesliga 2026/27","results":[["FC Bayern M\u00fcnchen","VfB Stuttgart",5,1],["RB Leipzig","Borussia M\u00f6nchengladbach",3,0],["1. FC Union Berlin","Eintracht Frankfurt",3,3],["SV 07 Elversberg","Bayer 04 Leverkusen",3,2],["1. FC K\u00f6ln","TSG 1899 Hoffenheim",3,2],["Borussia Dortmund","Hamburger SV",2,0],["SC Freiburg","SV Werder Bremen",4,1],["FC Augsburg","FC Schalke 04",3,0],["VfB Stuttgart","1. FC K\u00f6ln",4,1],["SV Werder Bremen","RB Leipzig",3,1],["TSG 1899 Hoffenheim","Borussia Dortmund",2,3],["Bayer 04 Leverkusen","1. FC Union Berlin",4,0],["Borussia M\u00f6nchengladbach","SV 07 Elversberg",3,4],["SC Paderborn 07","SC Freiburg",0,1],["Hamburger SV","1. FSV Mainz 05",0,5],["Eintracht Frankfurt","FC Augsburg",1,4],["1. FC Union Berlin","FC Schalke 04",1,3],["TSG 1899 Hoffenheim","VfB Stuttgart",2,1],["Borussia Dortmund","SC Paderborn 07",3,0],["FC Augsburg","Bayer 04 Leverkusen",2,2],["1. FSV Mainz 05","Eintracht Frankfurt",1,3],["SC Freiburg","Borussia M\u00f6nchengladbach",5,0],["1. FC K\u00f6ln","SV Werder Bremen",1,1],["RB Leipzig","Hamburger SV",5,0],["SV 07 Elversberg","FC Bayern M\u00fcnchen",1,2],["FC Bayern M\u00fcnchen","1. FC Union Berlin",7,0],["Hamburger SV","1. FC K\u00f6ln",2,1],["Borussia M\u00f6nchengladbach","1. FSV Mainz 05",3,4],["SV Werder Bremen","FC Augsburg",3,2],["Eintracht Frankfurt","SC Freiburg",2,2],["VfB Stuttgart","Borussia Dortmund",0,1],["Bayer 04 Leverkusen","RB Leipzig",2,0],["SC Paderborn 07","TSG 1899 Hoffenheim",3,1]],"fixtures":[["2026-11-27","20:30","SV Werder Bremen","Borussia M\u00f6nchengladbach","Matchday 11"],["2026-11-28","15:30","1. FC K\u00f6ln","SV 07 Elversberg","Matchday 11"],["2026-11-28","15:30","1. FSV Mainz 05","1. FC Union Berlin","Matchday 11"],["2026-11-28","15:30","SC Paderborn 07","FC Schalke 04","Matchday 11"],["2026-11-28","15:30","Hamburger SV","FC Bayern M\u00fcnchen","Matchday 11"],["2026-11-28","18:30","VfB Stuttgart","Eintracht Frankfurt","Matchday 11"],["2026-11-29","15:30","SC Freiburg","RB Leipzig","Matchday 11"],["2026-11-29","17:30","TSG 1899 Hoffenheim","FC Augsburg","Matchday 11"],["2026-11-29","19:30","Borussia Dortmund","Bayer 04 Leverkusen","Matchday 11"],["2026-12-05","","1. FC Union Berlin","Hamburger SV","Matchday 12"],["2026-12-05","","FC Schalke 04","Borussia Dortmund","Matchday 12"],["2026-12-05","","Bayer 04 Leverkusen","Borussia M\u00f6nchengladbach","Matchday 12"],["2026-12-05","","Eintracht Frankfurt","SV Werder Bremen","Matchday 12"],["2026-12-05","","RB Leipzig","1. FSV Mainz 05","Matchday 12"],["2026-12-05","","SV 07 Elversberg","VfB Stuttgart","Matchday 12"],["2026-12-05","","SC Freiburg","TSG 1899 Hoffenheim","Matchday 12"],["2026-12-05","","FC Bayern M\u00fcnchen","SC Paderborn 07","Matchday 12"],["2026-12-05","","FC Augsburg","1. FC K\u00f6ln","Matchday 12"]]},"it.1":{"name":"Italian Serie A 2026/27","results":[["Udinese Calcio","Como 1907",1,1],["FC Internazionale Milano","AC Monza",4,1],["Genoa CFC","SSC Napoli",0,2],["Parma Calcio 1913","Cagliari Calcio",0,1],["Frosinone Calcio","Juventus FC",0,1],["Venezia FC","US Lecce",0,2],["Atalanta BC","US Sassuolo Calcio",2,1],["Torino FC","AC Milan",1,2],["Bologna FC 1909","SS Lazio",0,1],["AS Roma","ACF Fiorentina",4,0],["AC Milan","Venezia FC",2,0],["US Sassuolo Calcio","Torino FC",2,1],["AC Monza","Udinese Calcio",2,3],["ACF Fiorentina","Frosinone Calcio",0,3],["Juventus FC","Parma Calcio 1913",2,0],["SSC Napoli","Como 1907",1,2],["SS Lazio","Genoa CFC",1,0],["Cagliari Calcio","FC Internazionale Milano",0,1],["US Lecce","AS Roma",0,4],["Atalanta BC","Bologna FC 1909",1,0],["Genoa CFC","Como 1907",1,4],["ACF Fiorentina","Torino FC",1,2],["FC Internazionale Milano","SSC Napoli",3,2],["AS Roma","Atalanta BC",2,1],["Parma Calcio 1913","AC Monza",1,1],["Frosinone Calcio","Venezia FC",3,2],["Bologna FC 1909","US Sassuolo Calcio",2,2],["Juventus FC","AC Milan",1,1],["Cagliari Calcio","US Lecce",1,0],["Udinese Calcio","SS Lazio",1,2],["Venezia FC","ACF Fiorentina",2,4],["Genoa CFC","Frosinone Calcio",1,1],["SS Lazio","AC Milan",2,2],["Atalanta BC","Cagliari Calcio",1,2],["US Lecce","AC Monza",3,2],["SSC Napoli","Bologna FC 1909",1,0],["US Sassuolo Calcio","Juventus FC",3,2],["Como 1907","Parma Calcio 1913",2,1],["Torino FC","AS Roma",0,2],["FC Internazionale Milano","Udinese Calcio",5,3],["AC Monza","US Sassuolo Calcio",2,1],["Bologna FC 1909","Torino FC",1,1],["Udinese Calcio","Cagliari Calcio",0,1],["AS Roma","FC Internazionale Milano",2,2],["Venezia FC","SS Lazio",0,2],["ACF Fiorentina","SSC Napoli",1,1],["Frosinone Calcio","Como 1907",2,0],["Parma Calcio 1913","Genoa CFC",2,1],["Juventus FC","Atalanta BC",2,0],["AC Milan","US Lecce",3,0]],"fixtures":[["2026-11-29","","US Sassuolo Calcio","SSC Napoli","Matchday 13"],["2026-11-29","","Cagliari Calcio","AC Milan","Matchday 13"],["2026-11-29","","Como 1907","Juventus FC","Matchday 13"],["2026-11-29","","AS Roma","AC Monza","Matchday 13"],["2026-11-29","","Frosinone Calcio","Parma Calcio 1913","Matchday 13"],["2026-11-29","","Torino FC","SS Lazio","Matchday 13"],["2026-11-29","","Venezia FC","Bologna FC 1909","Matchday 13"],["2026-11-29","","US Lecce","Atalanta BC","Matchday 13"],["2026-11-29","","Udinese Calcio","ACF Fiorentina","Matchday 13"],["2026-11-29","","FC Internazionale Milano","Genoa CFC","Matchday 13"],["2026-12-06","","Genoa CFC","Torino FC","Matchday 14"],["2026-12-06","","Juventus FC","Udinese Calcio","Matchday 14"],["2026-12-06","","Frosinone Calcio","FC Internazionale Milano","Matchday 14"],["2026-12-06","","Bologna FC 1909","AS Roma","Matchday 14"],["2026-12-06","","ACF Fiorentina","Cagliari Calcio","Matchday 14"],["2026-12-06","","SS Lazio","Atalanta BC","Matchday 14"],["2026-12-06","","AC Milan","Parma Calcio 1913","Matchday 14"],["2026-12-06","","Venezia FC","US Sassuolo Calcio","Matchday 14"],["2026-12-06","","AC Monza","Como 1907","Matchday 14"],["2026-12-06","","SSC Napoli","US Lecce","Matchday 14"]]},"fr.1":{"name":"French Ligue 1 2026/27","results":[["Olympique de Marseille","RC Strasbourg Alsace",4,0],["Racing Club de Lens","AJ Auxerre",5,2],["Le Mans FC","Stade Brestois 29",2,2],["Toulouse FC","Olympique Lyonnais",0,2],["Angers SCO","Lille OSC",0,2],["Le Havre AC","AS Monaco FC",0,1],["Stade Rennais FC 1901","Paris Saint-Germain FC",2,2],["Lille OSC","Paris Saint-Germain FC",2,2],["RC Strasbourg Alsace","Racing Club de Lens",2,1],["FC Lorient","ES Troyes AC",1,2],["Olympique Lyonnais","Le Havre AC",1,1],["AJ Auxerre","Angers SCO",1,3],["Stade Brestois 29","Toulouse FC",2,2],["Paris FC","OGC Nice",3,0],["Stade Rennais FC 1901","Le Mans FC",3,2],["AS Monaco FC","Olympique de Marseille",2,0],["Toulouse FC","Lille OSC",0,1],["Olympique Lyonnais","AJ Auxerre",3,1],["Paris Saint-Germain FC","AS Monaco FC",1,2],["Racing Club de Lens","FC Lorient",0,1],["Le Havre AC","Stade Brestois 29",1,2],["OGC Nice","Le Mans FC",1,1],["ES Troyes AC","RC Strasbourg Alsace",2,6],["Angers SCO","Stade Rennais FC 1901",1,2],["Olympique de Marseille","Paris FC",2,3],["Stade Rennais FC 1901","Olympique de Marseille",1,0],["RC Strasbourg Alsace","AS Monaco FC",1,1],["FC Lorient","Toulouse FC",2,2],["AJ Auxerre","OGC Nice",1,0],["Lille OSC","ES Troyes AC",2,0],["Le Mans FC","Racing Club de Lens",2,2],["Stade Brestois 29","Paris Saint-Germain FC",0,1],["AS Monaco FC","Racing Club de Lens",2,1],["Paris FC","RC Strasbourg Alsace",2,1],["Le Mans FC","FC Lorient",2,1],["Toulouse FC","Le Havre AC",3,2],["Angers SCO","ES Troyes AC",2,0],["Olympique Lyonnais","Stade Rennais FC 1901",4,0],["AJ Auxerre","Stade Brestois 29",2,1],["OGC Nice","Lille OSC",2,1],["Olympique de Marseille","Paris Saint-Germain FC",1,2]],"fixtures":[["2026-11-27","20:45","Stade Brestois 29","Paris FC","Matchday 12"],["2026-11-28","17:15","Angers SCO","Racing Club de Lens","Matchday 12"],["2026-11-28","20:45","Le Mans FC","Lille OSC","Matchday 12"],["2026-11-28","20:45","OGC Nice","ES Troyes AC","Matchday 12"],["2026-11-28","20:45","Le Havre AC","RC Strasbourg Alsace","Matchday 12"],["2026-11-28","20:45","Paris Saint-Germain FC","FC Lorient","Matchday 12"],["2026-11-29","15:00","AJ Auxerre","Olympique de Marseille","Matchday 12"],["2026-11-29","17:15","Toulouse FC","Stade Rennais FC 1901","Matchday 12"],["2026-11-29","20:45","Olympique Lyonnais","AS Monaco FC","Matchday 12"],["2026-12-05","","ES Troyes AC","Olympique Lyonnais","Matchday 13"],["2026-12-05","","AS Monaco FC","Angers SCO","Matchday 13"],["2026-12-05","","Racing Club de Lens","Le Havre AC","Matchday 13"],["2026-12-05","","Lille OSC","AJ Auxerre","Matchday 13"],["2026-12-05","","Olympique de Marseille","OGC Nice","Matchday 13"],["2026-12-05","","Stade Rennais FC 1901","Stade Brestois 29","Matchday 13"],["2026-12-05","","Toulouse FC","Paris Saint-Germain FC","Matchday 13"],["2026-12-05","","RC Strasbourg Alsace","FC Lorient","Matchday 13"],["2026-12-05","","Paris FC","Le Mans FC","Matchday 13"]]}};
+let DATA_SRC = "Built-in data (results to 20 Sep 2026)";
+const LEAGUES = {"en.1":"Premier League","es.1":"LaLiga","de.1":"Bundesliga","it.1":"Serie A","fr.1":"Ligue 1"};
+const SPECIAL = {"FC Internazionale Milano":"Inter","Club Atlético de Madrid":"Atlético Madrid","Real Sociedad de Fútbol":"Real Sociedad","Real Betis Balompié":"Real Betis","Paris FC":"Paris FC","Paris Saint-Germain FC":"PSG","Brighton & Hove Albion FC":"Brighton","Wolverhampton Wanderers FC":"Wolves","Tottenham Hotspur FC":"Tottenham","RCD Espanyol de Barcelona":"Espanyol","Rayo Vallecano de Madrid":"Rayo Vallecano","RC Deportivo La Coruña":"Deportivo","Real Racing Club de Santander":"Racing Santander","Bayer 04 Leverkusen":"Leverkusen","FC Bayern München":"Bayern","Borussia Mönchengladbach":"M'gladbach","Racing Club de Lens":"Lens","RC Strasbourg Alsace":"Strasbourg","Olympique de Marseille":"Marseille","Olympique Lyonnais":"Lyon","Stade Rennais FC 1901":"Rennes","Stade Brestois 29":"Brest","AS Monaco FC":"Monaco","Manchester United FC":"Man United","Manchester City FC":"Man City","Nottingham Forest FC":"Nott'm Forest","Newcastle United FC":"Newcastle","Athletic Club":"Athletic Bilbao"};
+const DROP = new Set(["FC","AFC","CF","SC","AC","SSC","US","AS","RC","RCD","CA","SV","OGC","ACF","TSG","Calcio","BC","UD","CFC","1.","FSV","ES","OSC","SCO","07","04","05","29"]);
+function short(n){ if(SPECIAL[n]) return SPECIAL[n]; const p=n.split(" ").filter(w=>!DROP.has(w)&&!/^(18|19)\d\d$/.test(w)); return p.join(" ")||n; }
+const fmt = n => Math.round(n).toLocaleString("fr-FR").replace(/ | /g," ");
+const pct = p => (p*100).toFixed(p<0.1?1:0)+"%";
+const o2 = x => (isFinite(x)&&x>0)? x.toFixed(2) : "–";
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- persistence (per-browser convenience) ---------- */
+const KEY="couponlab.v1";
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+const S = Object.assign({league:"en.1",matchId:null,odds:{},adj:{},slip:[],mode:"acca",stake:1000,bankroll:50000,kelly:"0.25",history:[],custom:[],newsOff:{}}, load());
+S.newsOff=S.newsOff||{};
+let NEWS=null;
+const av=t=>NEWS&&NEWS.availability?NEWS.availability[t]||null:null;
+const heads=t=>NEWS&&NEWS.headlines?NEWS.headlines[t]||[]:[];
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+
+/* ---------- team strength ---------- */
+const STR = {};
+function buildSTR(){
+for(const code in DATA){
+  const r=DATA[code].results; let hg=0,ag=0; const T={};
+  const t=n=>T[n]||(T[n]={gf:0,ga:0,n:0});
+  for(const [h,a,x,y] of r){ hg+=x; ag+=y; const H=t(h),A=t(a); H.gf+=x;H.ga+=y;H.n++; A.gf+=y;A.ga+=x;A.n++; }
+  const n=r.length||1, avgH=hg/n||1.5, avgA=ag/n||1.2, avg=(avgH+avgA)/2, K=6;
+  const teams={}; for(const k in T){ const v=T[k]; teams[k]={att:(v.gf+K*avg)/(v.n+K)/avg, def:(v.ga+K*avg)/(v.n+K)/avg, n:v.n, gf:v.gf, ga:v.ga}; }
+  STR[code]={avgH,avgA,teams};
+}
+}
+buildSTR();
+function modelLambdas(code,h,a){
+  const s=STR[code]; if(!s) return null;
+  const H=s.teams[h]||{att:1,def:1,n:0}, A=s.teams[a]||{att:1,def:1,n:0};
+  return [H.att*A.def*s.avgH, A.att*H.def*s.avgA, H, A];
+}
+
+/* ---------- goals model ---------- */
+const N=10, RHO=-0.06;
+function pois(l){ const p=[Math.exp(-l)]; for(let k=1;k<=N;k++) p[k]=p[k-1]*l/k; return p; }
+function matrix(lh,la){
+  const ph=pois(lh), pa=pois(la), m=[]; let s=0;
+  for(let i=0;i<=N;i++){ m[i]=[]; for(let j=0;j<=N;j++){ let v=ph[i]*pa[j];
+    if(i===0&&j===0) v*=1-lh*la*RHO; else if(i===0&&j===1) v*=1+lh*RHO; else if(i===1&&j===0) v*=1+la*RHO; else if(i===1&&j===1) v*=1-RHO;
+    v=Math.max(v,0); m[i][j]=v; s+=v; } }
+  for(let i=0;i<=N;i++) for(let j=0;j<=N;j++) m[i][j]/=s;
+  return m;
+}
+function sumM(m,f){ let s=0; for(let i=0;i<=N;i++) for(let j=0;j<=N;j++) if(f(i,j)) s+=m[i][j]; return s; }
+function hda(m){ return [sumM(m,(i,j)=>i>j), sumM(m,(i,j)=>i===j), sumM(m,(i,j)=>i<j)]; }
+
+function fitMarket(o){
+  const H=+o.H,D=+o.D,A=+o.A; if(!(H>1&&D>1&&A>1)) return null;
+  const s=1/H+1/D+1/A, t=[1/H/s,1/D/s,1/A/s];
+  let tO=null; if(+o.O25>1&&+o.U25>1){ const s2=1/o.O25+1/o.U25; tO=1/o.O25/s2; }
+  const err=(lh,la)=>{ const m=matrix(lh,la), r=hda(m); let e=(r[0]-t[0])**2+(r[1]-t[1])**2+(r[2]-t[2])**2; if(tO!==null) e+=(sumM(m,(i,j)=>i+j>2)-tO)**2; else e+=0.02*((lh+la)-2.6)**2; return e; };
+  let best=[1.4,1.1],be=1e9;
+  for(let lh=0.15;lh<=4;lh+=0.08) for(let la=0.15;la<=4;la+=0.08){ const e=err(lh,la); if(e<be){be=e;best=[lh,la];} }
+  const [bh,ba]=best;
+  for(let lh=bh-0.08;lh<=bh+0.08;lh+=0.01) for(let la=ba-0.08;la<=ba+0.08;la+=0.01){ if(lh<=0.05||la<=0.05) continue; const e=err(lh,la); if(e<be){be=e;best=[lh,la];} }
+  return {lh:best[0],la:best[1],margin:(s-1),tO};
+}
+
+/* markets with 1xBet-style codes */
+function markets(m,hn,an){
+  const p=(f)=>sumM(m,f), [H,D,A]=hda(m), L=[];
+  const add=(g,k,label,code,pr)=>L.push({g,k,label,code,p:pr});
+  add("1X2","H",hn+" win","W1",H); add("1X2","D","Draw","X",D); add("1X2","A",an+" win","W2",A);
+  add("Double chance","1X",hn+" or draw","1X",H+D); add("Double chance","12",hn+" or "+an,"12",H+A); add("Double chance","X2",an+" or draw","X2",A+D);
+  add("Draw no bet","DNB1",hn+" (draw = refund)","DNB W1",H/(H+A)); add("Draw no bet","DNB2",an+" (draw = refund)","DNB W2",A/(H+A));
+  for(const t of [0.5,1.5,2.5,3.5,4.5]){ const o=p((i,j)=>i+j>t); add("Total goals","O"+t,"Over "+t,"TO("+t+")",o); add("Total goals","U"+t,"Under "+t,"TU("+t+")",1-o); }
+  const bt=p((i,j)=>i>0&&j>0); add("Both teams to score","BY","Yes","BTTS Yes",bt); add("Both teams to score","BN","No","BTTS No",1-bt);
+  for(const [side,nm,cd] of [[0,hn,"IT1"],[1,an,"IT2"]]) for(const t of [0.5,1.5]){ const o=p((i,j)=>(side?j:i)>t); add("Team totals",cd+"O"+t,nm+" over "+t,cd+" O("+t+")",o); }
+  add("Combos","HO15",hn+" win & over 1.5","W1 + TO(1.5)",p((i,j)=>i>j&&i+j>1.5)); add("Combos","AO15",an+" win & over 1.5","W2 + TO(1.5)",p((i,j)=>j>i&&i+j>1.5));
+  add("Combos","HBY",hn+" win & BTTS","W1 + BTTS",p((i,j)=>i>j&&j>0)); add("Combos","1XU35",hn+" or draw & under 3.5","1X + TU(3.5)",p((i,j)=>i>=j&&i+j<3.5));
+  const cs=[]; for(let i=0;i<=5;i++) for(let j=0;j<=5;j++) cs.push([i,j,m[i][j]]); cs.sort((a,b)=>b[2]-a[2]);
+  for(const [i,j,pr] of cs.slice(0,8)) add("Correct score","CS"+i+"-"+j,i+"-"+j,"CS "+i+":"+j,pr);
+  return L;
+}
+
+/* ---------- matches ---------- */
+function allMatches(){
+  const out=[];
+  for(const code in DATA) for(const [d,t,h,a,rd] of DATA[code].fixtures) out.push({id:code+"|"+d+"|"+h+"|"+a,code,date:d,time:t,home:h,away:a,round:rd});
+  for(const c of S.custom) out.push(Object.assign({code:"custom"},c));
+  return out;
+}
+let MATCHES=allMatches();
+const byId=id=>MATCHES.find(x=>x.id===id);
+const nm=(x,side)=> x.code==="custom" ? (side?x.away:x.home) : short(side?x.away:x.home);
+
+function forecast(mt){
+  const o=S.odds[mt.id]||{}, adj=S.adj[mt.id]||{h:0,a:0,w:0.7};
+  const model0 = mt.code==="custom"?null:modelLambdas(mt.code,mt.home,mt.away);
+  const ah=av(mt.home), aa=av(mt.away), useNews=S.newsOff[mt.id]!==true;
+  const nf=(useNews&&(ah||aa))?[(ah?ah.att:1)*(aa?aa.def:1),(aa?aa.att:1)*(ah?ah.def:1)]:[1,1];
+  const model = model0?[model0[0]*nf[0],model0[1]*nf[1],model0[2],model0[3]]:null;
+  const fit = fitMarket(o);
+  let lh,la,src;
+  if(model&&fit){ const w=adj.w??0.7; lh=w*fit.lh+(1-w)*model[0]; la=w*fit.la+(1-w)*model[1]; src="blend"; }
+  else if(fit){ lh=fit.lh; la=fit.la; src="market"; }
+  else if(model){ lh=model[0]; la=model[1]; src="model"; }
+  else { lh=1.35; la=1.1; src="none"; }
+  lh*=1+(adj.h||0)/100; la*=1+(adj.a||0)/100;
+  const m=matrix(lh,la);
+  return {lh,la,m,src,fit,model,adj,mk:markets(m,nm(mt,0),nm(mt,1)),odds:o,ah,aa,nf,useNews};
+}
+function bestPick(f){
+  const c=f.mk.filter(x=>["H","A","1X","X2","O1.5","U3.5","BY","O2.5"].includes(x.k)&&1/x.p>=1.25);
+  c.sort((a,b)=>b.p-a.p); return c[0];
+}
+const estOdds = p => Math.max(1.01, Math.round((1/p)*0.94*100)/100);
+
+/* ---------- render: fixtures ---------- */
+function renderTabs(){
+  const keys=[...Object.keys(LEAGUES)]; if(S.custom.length) keys.push("custom");
+  document.getElementById("leagueTabs").innerHTML = keys.map(k=>`<button class="tab" data-league="${k}" aria-pressed="${S.league===k}">${k==="custom"?"My matches":LEAGUES[k]}</button>`).join("");
+}
+function renderFixtures(){
+  const list=MATCHES.filter(x=>x.code===S.league).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  document.getElementById("fxCount").textContent=list.length+" matches";
+  let html="",day="";
+  for(const x of list){
+    if(x.date!==day){ day=x.date; html+=`<div class="day">${x.date?new Date(x.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}):"Custom"}${x.round?" · "+esc(x.round):""}</div>`; }
+    const f=forecast(x), b=bestPick(f);
+    html+=`<button class="fx" data-match="${esc(x.id)}" aria-current="${S.matchId===x.id}"><span class="t">${esc(x.time||"–")}</span><span class="teams"><b>${esc(nm(x,0))}</b> v <b>${esc(nm(x,1))}</b></span><span class="pick" title="Most likely pick">${b?esc(b.code)+" "+pct(b.p):""}</span></button>`;
+  }
+  document.getElementById("fxList").innerHTML = html || `<div class="empty">No matches here yet.</div>`;
+}
+
+/* ---------- render: lab ---------- */
+function renderLab(){
+  const el=document.getElementById("lab"), mt=byId(S.matchId);
+  if(!mt){ el.innerHTML=`<div class="empty">Pick a match from the list.</div>`; return; }
+  const f=forecast(mt), [H,D,A]=hda(f.m), hn=nm(mt,0), an=nm(mt,1), o=f.odds;
+  let best=[0,0,0]; for(let i=0;i<=N;i++) for(let j=0;j<=N;j++) if(f.m[i][j]>best[2]) best=[i,j,f.m[i][j]];
+  const srcTxt={blend:"Model + 1xBet prices",market:"1xBet prices only",model:"Model only (add 1xBet odds to sharpen)",none:"No data: enter 1xBet odds"}[f.src];
+  const H0=f.model?f.model[2]:null, A0=f.model?f.model[3]:null;
+  const form = (t)=> t&&t.n? `${t.n} played · ${t.gf} scored · ${t.ga} conceded` : "no league results yet";
+  let heat=`<div class="lab"></div>`+[0,1,2,3,4,5].map(j=>`<div class="lab">${j}</div>`).join("");
+  let mx=0; for(let i=0;i<=5;i++) for(let j=0;j<=5;j++) mx=Math.max(mx,f.m[i][j]);
+  for(let i=0;i<=5;i++){ heat+=`<div class="lab">${i}</div>`; for(let j=0;j<=5;j++){ const v=f.m[i][j], a=Math.round(v/mx*85); heat+=`<div title="${hn} ${i}-${j} ${an}: ${pct(v)}" style="background:color-mix(in oklab,${i>j?"var(--orange)":i<j?"var(--green)":"var(--muted)"} ${a}%,var(--surface));color:${a>55?"var(--accent-ink)":"var(--fg)"}">${(v*100).toFixed(v<0.1?1:0)}</div>`; } }
+  let rows="",g="";
+  for(const x of f.mk){
+    if(x.g!==g){ g=x.g; rows+=`<tr class="grp"><td colspan="6">${esc(g)}</td></tr>`; }
+    const entered=+o[x.k]>1, ev=entered? x.p*o[x.k]-1 : null;
+    const inSlip=S.slip.some(s=>s.mid===mt.id&&s.k===x.k);
+    rows+=`<tr data-k="${x.k}"><td>${esc(x.label)}<span class="code">${esc(x.code)}</span></td>
+      <td><span class="pbar"><i style="width:${(x.p*100).toFixed(1)}%"></i></span>${pct(x.p)}</td>
+      <td>${o2(1/x.p)}</td>
+      <td><input class="inp oddin" data-k="${x.k}" type="number" step="0.01" min="1" inputmode="decimal" value="${entered?o[x.k]:""}" placeholder="${o2(estOdds(x.p))}" aria-label="1xBet odds for ${esc(x.label)}"></td>
+      <td class="edge">${edgeChip(ev)}</td>
+      <td><button class="btn small ${inSlip?"":"ghost"}" data-add="${x.k}">${inSlip?"In slip":"+ Slip"}</button></td></tr>`;
+  }
+  el.innerHTML=`
+  <div class="ph"><h2>${esc(mt.code==="custom"?"Custom match":LEAGUES[mt.code])}</h2><span class="eyebrow">${esc(mt.date||"")} ${esc(mt.time||"")} ${mt.round?"· "+esc(mt.round):""}</span></div>
+  <div class="match">
+    <div class="scoreboard">
+      <div class="side"><div class="nm">${esc(hn)}</div><div class="xg">xG ${f.lh.toFixed(2)}</div><div class="eyebrow">${form(H0)}</div></div>
+      <div class="vs"><span class="likely">${best[0]}–${best[1]}</span>most likely · ${pct(best[2])}</div>
+      <div class="side away"><div class="nm">${esc(an)}</div><div class="xg">xG ${f.la.toFixed(2)}</div><div class="eyebrow">${form(A0)}</div></div>
+    </div>
+    <div class="bar3" role="img" aria-label="Home ${pct(H)}, draw ${pct(D)}, away ${pct(A)}">
+      <div class="h" style="width:${H*100}%">W1 ${pct(H)}</div><div class="d" style="width:${D*100}%">X ${pct(D)}</div><div class="a" style="width:${A*100}%">W2 ${pct(A)}</div>
+    </div>
+    <div class="two">
+      <div class="box">
+        <h3>1xBet prices for this match</h3>
+        <div class="oddsrow">
+          ${[["H","W1"],["D","X"],["A","W2"],["O2.5","TO 2.5"],["U2.5","TU 2.5"]].map(([k,l])=>`<label>${l}<input class="inp oddin key" data-k="${k}" type="number" step="0.01" min="1" inputmode="decimal" value="${+o[k]>1?o[k]:""}" placeholder="odds"></label>`).join("")}
+        </div>
+        <p class="hint">${esc(srcTxt)}${f.fit?` · 1xBet margin on 1X2: ${(f.fit.margin*100).toFixed(1)}%`:""}</p>
+        ${f.model?`<div class="range"><label for="w">Trust 1xBet</label><input id="w" type="range" min="0" max="1" step="0.05" value="${f.adj.w??0.7}"><output>${Math.round((f.adj.w??0.7)*100)}%</output></div>`:""}
+        <div class="range"><label for="ah">${esc(hn)} adj.</label><input id="ah" type="range" min="-30" max="30" step="5" value="${f.adj.h||0}"><output>${(f.adj.h>0?"+":"")+(f.adj.h||0)}%</output></div>
+        <div class="range"><label for="aa">${esc(an)} adj.</label><input id="aa" type="range" min="-30" max="30" step="5" value="${f.adj.a||0}"><output>${(f.adj.a>0?"+":"")+(f.adj.a||0)}%</output></div>
+        <p class="hint">Use the adjustments for news the data can't see: injuries, suspensions, rotation, derby, weather.</p>
+      </div>
+      <div class="box">
+        <h3>Scoreline grid (%)</h3>
+        <div class="heat" aria-label="Probability of each scoreline, ${esc(hn)} goals down, ${esc(an)} goals across">${heat}</div>
+        <p class="hint">Rows: ${esc(hn)} goals. Columns: ${esc(an)} goals.</p>
+      </div>
+    </div>
+    ${teamNewsBox(mt,f,hn,an)}
+    <div class="box">
+      <h3>All outcomes</h3>
+      <div class="scroll"><table class="mk"><thead><tr><th>Market</th><th>Chance</th><th>Fair odds</th><th>1xBet odds</th><th>Edge</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="hint">Fair odds = 1 ÷ chance. Edge compares the model's chance with the odds you typed; positive means the price beats the forecast. Placeholders show a typical 1xBet price for reference only.</p>
+    </div>
+  </div>`;
+}
+function teamNewsBox(mt,f,hn,an){
+  const q=s=>encodeURIComponent(s);
+  const side=(full,name,a,factorAtt,factorDef)=>{
+    const hs=heads(full);
+    let h=`<div class="tn"><div class="tnh"><b>${esc(name)}</b>`;
+    if(a) h+=`<span class="eyebrow">attack ${pctChg(a.att)} · opponent goals ${pctChg(a.def)}</span>`;
+    h+=`</div>`;
+    if(a&&a.absent.length) h+=`<ul class="abs">`+a.absent.map(p=>`<li><span class="chip ${p.status==="doubtful"?"warn":"bad"}">${esc(p.status)}${p.chance!=null&&p.status==="doubtful"?" "+p.chance+"%":""}</span> <b>${esc(p.name)}</b> <span class="eyebrow">${esc(p.pos)}${p.regular?" · regular":""}</span>${p.news?`<br><span class="muted">${esc(p.news)}</span>`:""}</li>`).join("")+`</ul>`;
+    else if(a) h+=`<p class="hint">No injuries or suspensions listed.</p>`;
+    if(hs.length) h+=`<ul class="heads">`+hs.slice(0,5).map(x=>`<li>${x.flag?'<span class="chip warn">absence</span> ':""}<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a> <span class="eyebrow">${esc(x.s||"")} ${esc(x.d||"")}</span></li>`).join("")+`</ul>`;
+    else if(NEWS) h+=`<p class="hint">No injury or suspension headlines in the last 7 days.</p>`;
+    h+=`<p class="hint"><a href="https://news.google.com/search?q=${q(name+" team news injury")}" target="_blank" rel="noopener">Search latest news</a> · <a href="https://www.google.com/search?q=${q(name+" predicted lineup")}" target="_blank" rel="noopener">Predicted lineup</a></p></div>`;
+    return h;
+  };
+  const anyAv=f.ah||f.aa;
+  let head = NEWS? `Updated ${esc(NEWS.updated)}` : `Automatic team news loads on your GitHub Pages site. Here, use the search links and the adjustment sliders.`;
+  let toggle = anyAv? `<label class="tog"><input type="checkbox" id="newsOn" ${f.useNews?"checked":""}> Apply injuries and suspensions to the forecast</label>` : "";
+  const note = anyAv? `<p class="hint">Absences change the stats model only (${hn} ×${f.nf[0].toFixed(2)}, ${an} ×${f.nf[1].toFixed(2)} expected goals). 1xBet's odds usually move with public team news already, so they aren't adjusted twice. Lineups come out about an hour before kick-off; that's the best time to recheck.</p>`
+    : `<p class="hint">Automatic player availability covers the Premier League. For other leagues, read the headlines and use the sliders: a star striker out ≈ −15% for that team, a first-choice keeper or centre-back out ≈ +8% for the opponent.</p>`;
+  return `<div class="box"><h3>Team news</h3><p class="hint" style="margin-top:0">${head}</p>${toggle}<div class="tngrid">${side(mt.home,hn,f.ah)}${side(mt.away,an,f.aa)}</div>${note}</div>`;
+}
+const pctChg=x=>{ const v=Math.round((x-1)*100); return (v>0?"+":v<0?"−":"±")+Math.abs(v)+"%"; };
+function edgeChip(ev){ if(ev===null) return `<span class="chip mut">–</span>`; const c=ev>0.03?"good":ev>-0.03?"warn":"bad"; return `<span class="chip ${c}">${ev>0?"+":""}${(ev*100).toFixed(1)}%</span>`; }
+
+/* ---------- slip ---------- */
+function legOdds(s){ const o=(S.odds[s.mid]||{})[s.k]; return +o>1? {v:+o,est:false} : {v:estOdds(s.p),est:true}; }
+function refreshSlipProbs(){ for(const s of S.slip){ const mt=byId(s.mid); if(!mt) continue; const f=forecast(mt), x=f.mk.find(y=>y.k===s.k); if(x){ s.p=x.p; s.label=x.label; s.code=x.code; } } }
+function kelly(p,o){ if(o<=1) return 0; return Math.max(0,(p*o-1)/(o-1)); }
+function renderCoupon(){
+  refreshSlipProbs();
+  const el=document.getElementById("coupon"), legs=S.slip;
+  const sameMatch = new Set(legs.map(s=>s.mid)).size!==legs.length;
+  let totO=1,totP=1,anyEst=false; for(const s of legs){ const o=legOdds(s); totO*=o.v; totP*=s.p; anyEst=anyEst||o.est; }
+  const isAcca=S.mode==="acca"&&legs.length>1;
+  const bank=+S.bankroll||0, kf=+S.kelly;
+  let html=`<div class="head"><h2>Coupon</h2><span class="eyebrow" style="color:inherit">${legs.length} selection${legs.length===1?"":"s"}</span></div>`;
+  html+=`<div class="seg" role="group" aria-label="Bet type"><button data-mode="single" aria-pressed="${S.mode==="single"}">Singles</button><button data-mode="acca" aria-pressed="${S.mode==="acca"}">Accumulator</button></div>`;
+  if(!legs.length){ html+=`<p class="note" style="padding-top:12px">Add picks with “+ Slip” in the outcomes table, or let the builder below draft a coupon.</p>`; }
+  else{
+    html+=`<ul class="legs">`+legs.map((s,i)=>{ const mt=byId(s.mid), o=legOdds(s), ev=s.p*o.v-1;
+      const st=S.mode==="single"? Math.round(bank*Math.min(kf*kelly(s.p,o.v),0.03)/100)*100 : 0;
+      return `<li class="leg"><span class="m">${mt?esc(nm(mt,0)+" v "+nm(mt,1)):"Match"}${mt&&mt.date?" · "+esc(mt.date.slice(5)):""}</span><button class="x" data-rm="${i}" aria-label="Remove">×</button>
+      <span class="s">${esc(s.label)} <span class="code" style="color:var(--muted);font-family:var(--f-mono);font-size:11px;font-weight:400">${esc(s.code)}</span></span>
+      <span class="o"><input class="inp legodd" data-i="${i}" type="number" step="0.01" min="1" value="${o.est?"":o.v}" placeholder="${o.v.toFixed(2)}" aria-label="Odds"></span>
+      <span class="meta">chance ${pct(s.p)} ${o.est?'<span class="chip warn">est.</span>':""} ${edgeChip(o.est?null:ev)}${S.mode==="single"?` · suggested ${st>0?fmt(st)+" XOF":"skip (no edge)"}`:""}</span></li>`; }).join("")+`</ul>`;
+    if(sameMatch&&S.mode==="acca") html+=`<p class="warnline" style="padding-top:8px">Two picks from the same match can't go in one accumulator on 1xBet. Remove one or switch to singles.</p>`;
+    const stake=+S.stake||0;
+    if(S.mode==="acca"){
+      const k=Math.round(bank*Math.min(kf*kelly(totP,totO),0.02)/100)*100;
+      html+=`<div class="totals">
+        <div class="kv"><span>Total odds</span><b>${totO.toFixed(2)}${anyEst?" est.":""}</b></div>
+        <div class="kv"><span>Model chance all legs win</span><b>${pct(totP)}</b></div>
+        <div class="kv"><span>Edge</span><b>${anyEst?"enter real odds":((totP*totO-1)*100).toFixed(1)+"%"}</b></div>
+        <div class="stakebox"><label for="stake">Stake (XOF)</label><input id="stake" class="inp" type="number" min="0" step="100" value="${stake}" style="width:110px"></div>
+        <div class="kv big"><span>Potential win</span><b>${fmt(stake*totO)} XOF</b></div>
+        <div class="kv"><span>Suggested stake</span><b>${anyEst?"–":k>0?fmt(k)+" XOF":"no edge"}</b></div>
+      </div>`;
+    } else {
+      html+=`<div class="totals"><div class="stakebox"><label for="stake">Stake per single (XOF)</label><input id="stake" class="inp" type="number" min="0" step="100" value="${stake}" style="width:110px"></div>
+        <div class="kv"><span>Total staked</span><b>${fmt(stake*legs.length)} XOF</b></div>
+        <div class="kv big"><span>If all win</span><b>${fmt(legs.reduce((a,s)=>a+stake*legOdds(s).v,0))} XOF</b></div></div>`;
+    }
+    if(anyEst) html+=`<p class="warnline">Some odds are estimates. Type the 1xBet price into each leg before you place it.</p>`;
+    html+=`<div class="actions"><button class="btn primary" id="copySlip">Copy coupon</button><button class="btn" id="saveSlip">Save to history</button><button class="btn ghost" id="clearSlip">Clear</button></div>
+      <div style="padding:0 12px 12px"><textarea class="out" id="slipText" readonly aria-label="Coupon text">${esc(slipText())}</textarea></div>`;
+  }
+  html+=`<div class="builder"><span class="eyebrow">Auto-build a coupon</span>
+    <div class="row"><select id="bStrat" class="inp" aria-label="Strategy"><option value="safe">Safest picks</option><option value="value">Best edge (needs 1xBet odds)</option><option value="goals">Goals (over / BTTS)</option></select>
+    <select id="bScope" class="inp" aria-label="Scope"><option value="league">This league</option><option value="all">All leagues</option></select></div>
+    <div class="row"><label for="bTarget" class="eyebrow">Target odds</label><input id="bTarget" class="inp" type="number" step="0.5" min="1.5" value="3" style="width:70px"><label for="bLegs" class="eyebrow">Max legs</label><input id="bLegs" class="inp" type="number" min="1" max="10" value="4" style="width:60px"><button class="btn" id="build">Build</button></div></div>`;
+  html+=renderHistory();
+  el.innerHTML=html;
+}
+function slipText(){
+  const L=[],legs=S.slip; const d=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  L.push("1xBet CI coupon draft · "+d); L.push("");
+  let tot=1; legs.forEach((s,i)=>{ const mt=byId(s.mid), o=legOdds(s); tot*=o.v;
+    L.push(`${i+1}. ${mt?nm(mt,0)+" v "+nm(mt,1):""}${mt&&mt.date?" ("+mt.date+(mt.time?" "+mt.time:"")+")":""}`);
+    L.push(`   ${s.code}: ${s.label} @ ${o.v.toFixed(2)}${o.est?" (est.)":""}  · model ${pct(s.p)}`); });
+  L.push(""); const st=+S.stake||0;
+  if(S.mode==="acca"&&legs.length>1){ L.push(`Accumulator · ${legs.length} legs · total odds ${tot.toFixed(2)}`); L.push(`Stake ${fmt(st)} XOF → potential win ${fmt(st*tot)} XOF`); }
+  else { L.push(`Singles · ${fmt(st)} XOF each · total ${fmt(st*legs.length)} XOF`); }
+  return L.join("\n");
+}
+function renderHistory(){
+  if(!S.history.length) return "";
+  let staked=0,ret=0; for(const h of S.history){ if(h.status!=="pending"){ staked+=h.stake; if(h.status==="won") ret+=h.payout; } }
+  const pl=ret-staked;
+  return `<div class="hist"><h3>History</h3><div class="kv"><span>Settled P&amp;L</span><b style="color:${pl>=0?"var(--good)":"var(--bad)"}">${pl>=0?"+":""}${fmt(pl)} XOF</b></div>`+
+    S.history.slice().reverse().slice(0,12).map((h)=>`<div class="hrow"><span>${esc(h.date)} · ${h.legs} leg${h.legs>1?"s":""} @ ${h.odds.toFixed(2)} · ${fmt(h.stake)} XOF<br><span class="eyebrow">${h.status==="pending"?"pending":h.status==="won"?"won "+fmt(h.payout)+" XOF":"lost"}</span></span>
+    <span class="btns">${h.status==="pending"?`<button class="btn small" data-settle="${h.id}" data-r="won">Won</button><button class="btn small" data-settle="${h.id}" data-r="lost">Lost</button>`:`<button class="btn small ghost" data-settle="${h.id}" data-r="pending">Undo</button>`}</span></div>`).join("")+`</div>`;
+}
+
+/* ---------- builder ---------- */
+function build(){
+  const strat=document.getElementById("bStrat").value, scope=document.getElementById("bScope").value;
+  const target=+document.getElementById("bTarget").value||3, maxL=+document.getElementById("bLegs").value||4;
+  const pool=MATCHES.filter(x=>x.code!=="custom"&&(scope==="all"||x.code===S.league));
+  const cands=[], perLeg=Math.pow(target,1/maxL)*0.97;
+  for(const mt of pool){ const f=forecast(mt);
+    let opts=f.mk.filter(x=>strat==="value"||(+f.odds[x.k]>1?+f.odds[x.k]:estOdds(x.p))>=perLeg);
+    if(strat==="safe") opts=opts.filter(x=>["H","A","1X","X2","O1.5","U3.5","DNB1","DNB2"].includes(x.k)&&1/x.p>=1.2);
+    if(strat==="goals") opts=opts.filter(x=>["O1.5","O2.5","BY","HO15","AO15"].includes(x.k)&&1/x.p>=1.3);
+    if(strat==="value") opts=opts.filter(x=>+f.odds[x.k]>1).map(x=>Object.assign({},x,{ev:x.p*f.odds[x.k]-1})).filter(x=>x.ev>0.02);
+    if(!opts.length) continue;
+    opts.sort((a,b)=> strat==="value"? b.ev-a.ev : b.p-a.p);
+    cands.push({mt,x:opts[0]});
+  }
+  cands.sort((a,b)=> strat==="value"? b.x.ev-a.x.ev : b.x.p-a.x.p);
+  if(!cands.length){ toast(strat==="value"?"No priced edges yet. Type 1xBet odds into some matches first.":"No suitable picks found."); return; }
+  S.slip=[]; let tot=1;
+  for(const c of cands){ if(S.slip.length>=maxL||tot>=target) break; S.slip.push({mid:c.mt.id,k:c.x.k,p:c.x.p,label:c.x.label,code:c.x.code}); tot*=legOdds(S.slip[S.slip.length-1]).v; }
+  S.mode=S.slip.length>1?"acca":"single"; save(); renderAll(); toast(`Drafted ${S.slip.length} picks · total odds about ${tot.toFixed(2)}`);
+}
+
+/* ---------- events ---------- */
+let tt; function toast(m){ let t=document.querySelector(".toast"); if(!t){ t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); document.body.appendChild(t);} t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,2600); }
+function renderAll(){ MATCHES=allMatches(); renderTabs(); renderFixtures(); renderLab(); renderCoupon(); }
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.league){ S.league=b.dataset.league; const first=MATCHES.filter(x=>x.code===S.league).sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0]; if(first) S.matchId=first.id; save(); renderAll(); }
+  else if(b.dataset.match){ S.matchId=b.dataset.match; save(); renderFixtures(); renderLab(); if(innerWidth<760) document.getElementById("lab").scrollIntoView({behavior:"smooth"}); }
+  else if(b.dataset.add){ const mt=byId(S.matchId), k=b.dataset.add, i=S.slip.findIndex(s=>s.mid===mt.id&&s.k===k);
+    if(i>=0) S.slip.splice(i,1); else { const x=forecast(mt).mk.find(y=>y.k===k); S.slip.push({mid:mt.id,k,p:x.p,label:x.label,code:x.code}); }
+    save(); renderLab(); renderCoupon(); }
+  else if(b.dataset.rm!==undefined){ S.slip.splice(+b.dataset.rm,1); save(); renderLab(); renderCoupon(); }
+  else if(b.dataset.mode){ S.mode=b.dataset.mode; save(); renderCoupon(); }
+  else if(b.id==="clearSlip"){ S.slip=[]; save(); renderLab(); renderCoupon(); }
+  else if(b.id==="copySlip"){ const txt=slipText(); const ta=document.getElementById("slipText");
+    try{ navigator.clipboard.writeText(txt).then(()=>toast("Coupon copied"),()=>{ ta.select(); toast("Text selected. Press copy on your keyboard."); }); }catch(err){ ta.select(); toast("Text selected. Press copy on your keyboard."); } }
+  else if(b.id==="saveSlip"){ let tot=1; for(const s of S.slip) tot*=legOdds(s).v; const st=+S.stake||0;
+    if(S.mode==="acca"||S.slip.length===1) S.history.push({id:Date.now(),date:new Date().toISOString().slice(0,10),legs:S.slip.length,odds:tot,stake:st,payout:st*tot,status:"pending"});
+    else for(const s of S.slip){ const o=legOdds(s).v; S.history.push({id:Date.now()+Math.random(),date:new Date().toISOString().slice(0,10),legs:1,odds:o,stake:st,payout:st*o,status:"pending"}); }
+    save(); renderCoupon(); toast("Saved. Mark it won or lost after the matches."); }
+  else if(b.dataset.settle){ const h=S.history.find(x=>String(x.id)===b.dataset.settle); if(h){ h.status=b.dataset.r; save(); renderCoupon(); } }
+  else if(b.id==="build"){ build(); }
+  else if(b.id==="addCustom"){ const h=document.getElementById("cHome").value.trim(), a=document.getElementById("cAway").value.trim();
+    if(!h||!a){ toast("Type both team names first."); return; }
+    const id="custom|"+Date.now(); S.custom.push({id,home:h,away:a,date:new Date().toISOString().slice(0,10),time:"",round:""}); S.league="custom"; S.matchId=id; save(); renderAll(); toast("Added. Enter 1xBet's 1X2 and Total 2.5 odds to forecast it."); }
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.classList.contains("oddin")){ const mt=byId(S.matchId); const o=S.odds[mt.id]||(S.odds[mt.id]={}); const v=parseFloat(t.value); if(v>1) o[t.dataset.k]=v; else delete o[t.dataset.k]; save();
+    if(!t.classList.contains("key")){ const f=forecast(mt), x=f.mk.find(y=>y.k===t.dataset.k), row=t.closest("tr"); if(row&&x) row.querySelector(".edge").innerHTML=edgeChip(v>1?x.p*v-1:null); } }
+  else if(t.classList.contains("legodd")){ const s=S.slip[+t.dataset.i]; const o=S.odds[s.mid]||(S.odds[s.mid]={}); const v=parseFloat(t.value); if(v>1) o[s.k]=v; else delete o[s.k]; save(); }
+  else if(["w","ah","aa"].includes(t.id)){ const a=S.adj[S.matchId]||(S.adj[S.matchId]={h:0,a:0,w:0.7}); a[{w:"w",ah:"h",aa:"a"}[t.id]]=+t.value; save(); const out=t.nextElementSibling; if(out) out.textContent = t.id==="w"? Math.round(t.value*100)+"%" : (t.value>0?"+":"")+t.value+"%"; }
+  else if(t.id==="stake"){ S.stake=+t.value; save(); }
+  else if(t.id==="bankroll"){ S.bankroll=+t.value; save(); }
+});
+function keepFocus(fn){ setTimeout(()=>{ const a=document.activeElement, k=a&&a.dataset?a.dataset.k:null, id=a&&a.id, inLab=a&&a.closest&&a.closest("#lab");
+  fn(); let n=null; if(inLab&&k) n=document.querySelector(`#lab input[data-k="${CSS.escape(k)}"]${a.classList.contains("key")?".key":":not(.key)"}`); else if(id) n=document.getElementById(id);
+  if(n) n.focus(); },0); }
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.classList.contains("key")){ setTimeout(()=>{ if(document.activeElement&&document.activeElement.classList.contains("key")) return; keepFocus(()=>{ renderLab(); renderFixtures(); renderCoupon(); }); },0); }
+  else if(["w","ah","aa"].includes(t.id)){ keepFocus(()=>{ renderLab(); renderFixtures(); renderCoupon(); }); }
+  else if(t.classList.contains("oddin")||t.classList.contains("legodd")||t.id==="stake"||t.id==="bankroll"){ keepFocus(()=>{ renderLab(); renderCoupon(); }); }
+  else if(t.id==="newsOn"){ if(t.checked) delete S.newsOff[S.matchId]; else S.newsOff[S.matchId]=true; save(); keepFocus(()=>{ renderLab(); renderFixtures(); renderCoupon(); }); }
+  else if(t.id==="kellyFrac"){ S.kelly=t.value; save(); renderCoupon(); }
+});
+
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("key")){ e.target.blur(); renderLab(); renderFixtures(); renderCoupon(); } });
+document.getElementById("bankroll").value=S.bankroll;
+document.getElementById("kellyFrac").value=S.kelly;
+if(!S.matchId||!MATCHES.some(x=>x.id===S.matchId)){ const f=MATCHES.filter(x=>x.code===S.league).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]; S.matchId=f?f.id:null; }
+renderAll();
+
+/* ---------- live data: refresh fixtures and results from openfootball when the page can reach it ---------- */
+async function loadLive(){
+  const now=new Date(), y=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
+  const season=y+"-"+String(y+1).slice(2);
+  const from=new Date(now.getTime()-864e5).toISOString().slice(0,10), to=new Date(now.getTime()+11*864e5).toISOString().slice(0,10);
+  await loadNews();
+  let fresh=null;
+  // 1) On the GitHub Pages site: data refreshed every 4 hours by the update job.
+  try{ const r=await fetch("data/league_data.json",{cache:"no-store"}); if(r.ok){ const d=await r.json(); if(Object.keys(d).length) fresh=d; } }catch(e){}
+  if(fresh){ DATA_SRC=`Live data from your site · refreshed ${NEWS&&NEWS.updated?NEWS.updated:"recently"}`; }
+  else{
+    // 2) Anywhere else with internet: read openfootball directly.
+    try{
+      let last=""; const d2={};
+      await Promise.all(Object.keys(LEAGUES).map(async code=>{
+        const r=await fetch(`https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${code}.json`,{cache:"no-store"});
+        if(!r.ok) throw new Error(r.status);
+        const d=await r.json(), m=d.matches||[];
+        const res=m.filter(x=>x.score&&x.score.ft).map(x=>{ if(x.date>last) last=x.date; return [x.team1,x.team2,x.score.ft[0],x.score.ft[1]]; });
+        const fx=m.filter(x=>x.date>=from&&x.date<=to&&!(x.score&&x.score.ft)).map(x=>[x.date,x.time||"",x.team1,x.team2,x.round||""]);
+        d2[code]={name:d.name,results:res,fixtures:fx};
+      }));
+      fresh=d2; DATA_SRC=`Live data, season ${season} · results up to ${last||"none yet"} · loaded ${now.toLocaleDateString("en-GB")}`;
+    }catch(e){ setSrc(); return; }   // 3) Offline: keep the built-in copy.
+  }
+  DATA=fresh; for(const k in STR) delete STR[k]; buildSTR();
+  MATCHES=allMatches();
+  if(!byId(S.matchId)){ const f=MATCHES.filter(x=>x.code===S.league).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]; S.matchId=f?f.id:null; }
+  renderAll(); setSrc();
+}
+async function loadNews(){
+  try{ const r=await fetch("data/news.json",{cache:"no-store"}); if(!r.ok) return; NEWS=await r.json(); }catch(e){}
+}
+function setSrc(){ const el=document.getElementById("dataSrc"); if(el) el.textContent=DATA_SRC; }
+setSrc(); loadLive();
+</script>
+
+</body>
+</html>
