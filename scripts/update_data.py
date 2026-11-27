@@ -44,6 +44,14 @@ def load_json(path, default):
         return default
 
 
+def ft_score(x):
+    """Full-time score as [home, away], or None. openfootball sometimes uses a list for 'score'."""
+    s = x.get("score")
+    if isinstance(s, dict) and isinstance(s.get("ft"), list) and len(s["ft"]) == 2:
+        return s["ft"]
+    return None
+
+
 def season_code(today):
     y = today.year if today.month >= 7 else today.year - 1
     return f"{y}-{str(y + 1)[2:]}"
@@ -64,10 +72,9 @@ def update_leagues(today):
             log("leagues: failed", code, e)
             continue
         m = d.get("matches", [])
-        res = [[x["team1"], x["team2"], x["score"]["ft"][0], x["score"]["ft"][1]]
-               for x in m if x.get("score", {}).get("ft")]
+        res = [[x["team1"], x["team2"], ft_score(x)[0], ft_score(x)[1]] for x in m if ft_score(x)]
         fx = [[x["date"], x.get("time", ""), x["team1"], x["team2"], x.get("round", "")]
-              for x in m if frm <= x.get("date", "") <= to and not x.get("score", {}).get("ft")]
+              for x in m if frm <= x.get("date", "") <= to and not ft_score(x)]
         out[code] = {"name": d.get("name", code), "results": res, "fixtures": fx}
         log("leagues:", code, len(res), "results,", len(fx), "fixtures")
     with open(path, "w", encoding="utf-8") as f:
@@ -230,11 +237,23 @@ def update_headlines(leagues):
 def main():
     today = dt.date.today()
     os.makedirs(DATA, exist_ok=True)
-    leagues = update_leagues(today)
+    try:
+        leagues = update_leagues(today)
+    except Exception as e:
+        log("leagues: crashed", e)
+        leagues = load_json(os.path.join(DATA, "league_data.json"), {})
     path = os.path.join(DATA, "news.json")
     prev = load_json(path, {})
-    pl = update_pl_availability(leagues)
-    heads = update_headlines(leagues)
+    try:
+        pl = update_pl_availability(leagues)
+    except Exception as e:
+        log("fpl: crashed", e)
+        pl = None
+    try:
+        heads = update_headlines(leagues)
+    except Exception as e:
+        log("news: crashed", e)
+        heads = {}
     news = {
         "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "availability": pl if pl is not None else prev.get("availability", {}),
