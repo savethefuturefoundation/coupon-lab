@@ -11,6 +11,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -26,10 +27,16 @@ DEF_PENALTY = {1: 0.08, 2: 0.035, 3: 0.015, 4: 0.0}  # GK, DEF, MID, FWD: oppone
 DEF_CAP = 1.20
 
 
-def get(url, timeout=25):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def get(url, timeout=25, tries=3):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == tries - 1:
+                raise
+            time.sleep(10 * (i + 1))   # rate limited: back off and retry
 
 
 def log(*a):
@@ -229,7 +236,7 @@ def update_headlines(leagues):
             out[t] = parse_rss(get(url))
         except Exception as e:
             log("news: failed", t, e)
-        time.sleep(0.6)
+        time.sleep(1.0)
     log("news: teams", len(out))
     return out
 
